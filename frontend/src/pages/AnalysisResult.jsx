@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -8,9 +9,12 @@ import {
   FileText,
   Info,
   Lightbulb,
+  ScanSearch,
+  Sparkles,
   Trophy,
 } from 'lucide-react'
 import { analysisApi } from '../api/analysisApi'
+import { aiApi } from '../api/aiApi'
 import { getErrorMessage } from '../api/axios'
 import { useFetch } from '../hooks/useFetch'
 import { formatDate } from '../utils/format'
@@ -22,6 +26,9 @@ import ProgressRing from '../components/ProgressRing'
 import SkillDoughnut from '../components/charts/SkillDoughnut'
 import CategoryBar from '../components/charts/CategoryBar'
 import CategoryRadar from '../components/charts/CategoryRadar'
+import AiNotice, { AiDisclaimer } from '../components/AiNotice'
+import AIExplanationSection from '../components/AIExplanationSection'
+import SemanticReview from '../components/SemanticReview'
 
 function SkillGroup({ title, description, icon: Icon, tone, skills, variant }) {
   return (
@@ -65,6 +72,39 @@ function CoverageBar({ label, value }) {
 export default function AnalysisResult() {
   const { id } = useParams()
   const { data: analysis, loading, error, refresh } = useFetch(() => analysisApi.get(id), [id])
+  const [activeAi, setActiveAi] = useState('')
+  const [aiResults, setAiResults] = useState({})
+  const [aiBusy, setAiBusy] = useState('')
+  const [aiError, setAiError] = useState('')
+
+  async function runAi(kind) {
+    if (!analysis) return
+    if (kind === 'semantic' && (!analysis.resume_id || !analysis.job_id)) {
+      setAiError('This saved analysis does not have a linked resume and job for semantic review.')
+      return
+    }
+    setAiBusy(kind)
+    setAiError('')
+    try {
+      let result
+      if (kind === 'explanations') result = await aiApi.explanations(id)
+      else if (kind === 'semantic') {
+        result = await aiApi.semanticAnalysis({
+          resume_id: analysis.resume_id,
+          job_id: analysis.job_id,
+          analysis_id: id,
+        })
+      } else {
+        result = await aiApi.recommendations({ analysis_id: id, experience_level: 'beginner' })
+      }
+      setAiResults((current) => ({ ...current, [kind]: result }))
+      setActiveAi(kind)
+    } catch (err) {
+      setAiError(getErrorMessage(err))
+    } finally {
+      setAiBusy('')
+    }
+  }
 
   if (loading) return <LoadingSpinner label="Loading analysis…" />
   if (error) return <ErrorMessage message={getErrorMessage(error)} onRetry={refresh} />
@@ -138,6 +178,71 @@ export default function AnalysisResult() {
           variant="additional"
         />
       </div>
+
+      <section className="card space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="section-title flex items-center gap-2"><Sparkles size={18} className="text-brand-600" /> AI-assisted review</h3>
+            <p className="muted mt-1">
+              Optional, separate findings from Gemini. The original text-based results and all scores above remain unchanged.
+            </p>
+          </div>
+          <span className="badge-neutral">Separate from text-based results</span>
+        </div>
+        <AiDisclaimer>
+          Not Detected means evidence was not found in the supplied resume text, not that you lack the skill. Review and confirm every AI suggestion before using it.
+        </AiDisclaimer>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary px-3 py-2 text-xs" disabled={Boolean(aiBusy)} onClick={() => runAi('explanations')}>
+            <Sparkles size={14} /> {aiBusy === 'explanations' ? 'Explaining…' : 'Explain gaps with AI'}
+          </button>
+          <button type="button" className="btn-secondary px-3 py-2 text-xs" disabled={Boolean(aiBusy)} onClick={() => runAi('semantic')}>
+            <ScanSearch size={14} /> {aiBusy === 'semantic' ? 'Reviewing…' : 'Semantic skill review'}
+          </button>
+          <button type="button" className="btn-secondary px-3 py-2 text-xs" disabled={Boolean(aiBusy)} onClick={() => runAi('recommendations')}>
+            <BookOpen size={14} /> {aiBusy === 'recommendations' ? 'Preparing…' : 'AI recommendations'}
+          </button>
+          <Link to="/learning" className="btn-secondary px-3 py-2 text-xs">Open learning roadmap</Link>
+        </div>
+        {aiError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{aiError}</p>}
+        {activeAi === 'explanations' && aiResults.explanations && (
+          <AIExplanationSection content={aiResults.explanations.content} />
+        )}
+        {activeAi === 'semantic' && aiResults.semantic && (
+          <SemanticReview result={aiResults.semantic} onReviewed={() => {
+            aiApi.getResult(aiResults.semantic.id).then((result) =>
+              setAiResults((current) => ({ ...current, semantic: result })),
+            ).catch(() => {})
+          }} />
+        )}
+        {activeAi === 'recommendations' && aiResults.recommendations && (
+          <div className="space-y-4">
+            <AiNotice source={aiResults.recommendations.content?.source}>
+              {aiResults.recommendations.content?.notice}
+            </AiNotice>
+            {(aiResults.recommendations.content?.recommendations || []).length === 0 ? (
+              <p className="muted">No undetected skills need learning recommendations for this job.</p>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2">
+                {aiResults.recommendations.content.recommendations.map((rec, index) => (
+                  <article key={`${rec.skill}-${index}`} className="rounded-xl border border-slate-200 p-4">
+                    <h4 className="font-semibold text-slate-900">{rec.skill}</h4>
+                    <p className="muted mt-1">{rec.why_it_matters}</p>
+                    <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Beginner topics</p>
+                    <p className="mt-1 text-sm text-slate-600">{(rec.beginner_topics || []).join(' · ') || '—'}</p>
+                    <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Next steps</p>
+                    <ul className="mt-1 space-y-1 text-sm text-slate-600">
+                      {(rec.intermediate_topics || []).slice(0, 3).map((topic, i) => <li key={i}>• {topic}</li>)}
+                      {(rec.milestones || []).slice(0, 2).map((item, i) => <li key={`m-${i}`}>• Milestone: {item}</li>)}
+                    </ul>
+                    {rec.estimated_duration && <p className="muted mt-3">Indicative time: {rec.estimated_duration}</p>}
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {categories.length > 0 && (
         <section className="grid gap-5 lg:grid-cols-3">

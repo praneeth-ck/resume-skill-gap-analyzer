@@ -33,5 +33,23 @@ class User(Base):
     analyses: Mapped[list["Analysis"]] = relationship(  # noqa: F821
         back_populates="owner", cascade="all, delete-orphan"
     )
+    ai_results: Mapped[list["AIAnalysisResult"]] = relationship(  # noqa: F821
+        cascade="all, delete-orphan"
+    )
+    suggestion_reviews: Mapped[list["AISuggestionReview"]] = relationship(  # noqa: F821
+        cascade="all, delete-orphan"
+    )
+    roadmaps: Mapped[list["LearningRoadmap"]] = relationship(  # noqa: F821
+        cascade="all, delete-orphan"
+    )
+    learning_progress: Mapped[list["LearningProgress"]] = relationship(  # noqa: F821
+        cascade="all, delete-orphan"
+    )
+    interview_sessions: Mapped[list["InterviewSession"]] = relationship(  # noqa: F821
+        cascade="all, delete-orphan"
+    )
+    interview_answers: Mapped[list["InterviewAnswer"]] = relationship(  # noqa: F821
+        cascade="all, delete-orphan"
+    )
 
     __table_args__ = (Index("ix_users_email", "email", unique=True),)

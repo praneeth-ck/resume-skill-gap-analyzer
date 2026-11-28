@@ -22,6 +22,23 @@ class Settings(BaseSettings):
     MAX_UPLOAD_BYTES: int = 5 * 1024 * 1024
     SPACY_MODEL: str = "en_core_web_sm"
 
+    # Optional Google Gemini integration. The key stays on the backend only.
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_ENABLED: bool = True
+    GEMINI_TIMEOUT_SECONDS: int = 30
+    GEMINI_MAX_OUTPUT_TOKENS: int = 4096
+    GEMINI_TEMPERATURE: float = 0.2
+    AI_CACHE_TTL_SECONDS: int = 3600
+    AI_RATE_LIMIT_PER_MINUTE: int = 20
+    MAX_AI_TEXT_CHARS: int = 12000
+    MAX_INTERVIEW_QUESTIONS: int = 10
+
+    @property
+    def gemini_enabled(self) -> bool:
+        """Gemini is used only when a key is configured and it is not disabled."""
+        return bool(self.GEMINI_ENABLED and self.GEMINI_API_KEY.strip())
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]

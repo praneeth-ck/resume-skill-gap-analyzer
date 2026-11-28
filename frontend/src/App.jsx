@@ -13,6 +13,10 @@ import JobManagement from './pages/JobManagement'
 import NewAnalysis from './pages/NewAnalysis'
 import AnalysisResult from './pages/AnalysisResult'
 import AnalysisHistory from './pages/AnalysisHistory'
+import AiResumeImprovement from './pages/AiResumeImprovement'
+import LearningRoadmap from './pages/LearningRoadmap'
+import AiInterviewPreparation from './pages/AiInterviewPreparation'
+import MockInterview from './pages/MockInterview'
 import Profile from './pages/Profile'
 import NotFound from './pages/NotFound'
 
@@ -51,6 +55,11 @@ export default function App() {
           <Route path="/analyses/new" element={<NewAnalysis />} />
           <Route path="/analyses/:id" element={<AnalysisResult />} />
           <Route path="/analyses" element={<AnalysisHistory />} />
+          <Route path="/ai/resume-improvement" element={<AiResumeImprovement />} />
+          <Route path="/learning" element={<LearningRoadmap />} />
+          <Route path="/interview/prepare" element={<AiInterviewPreparation />} />
+          <Route path="/interview/mock" element={<MockInterview />} />
+          <Route path="/interview/mock/:sessionId" element={<MockInterview />} />
           <Route path="/profile" element={<Profile />} />
         </Route>
       </Route>

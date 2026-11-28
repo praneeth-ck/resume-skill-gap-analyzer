@@ -15,6 +15,7 @@ os.environ.setdefault("SECRET_KEY", "test-secret-key-not-for-production")
 from app.config import settings  # noqa: E402
 from app.database import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.services import gemini_service  # noqa: E402
 
 test_engine = create_engine(
     "sqlite://",
@@ -40,6 +41,16 @@ def clean_state(tmp_path):
     Base.metadata.drop_all(bind=test_engine)
     Base.metadata.create_all(bind=test_engine)
     settings.UPLOAD_DIR = str(tmp_path / "uploads")
+    yield
+
+
+@pytest.fixture(autouse=True)
+def offline_gemini(monkeypatch):
+    """All tests run without a real key; AI calls must be mocked explicitly."""
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    monkeypatch.setattr(settings, "GEMINI_ENABLED", False)
+    gemini_service.clear_cache()
+    gemini_service.reset_rate_limits()
     yield
 
 

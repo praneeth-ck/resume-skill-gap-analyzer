@@ -49,6 +49,25 @@ export default function Dashboard() {
         <ScoreCard label="Average estimate" value={data?.average_score} hint="Across all of your analyses" icon={Gauge} tone="amber" />
       </div>
 
+      <section className="card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+            <Sparkles size={19} aria-hidden="true" />
+          </span>
+          <div>
+            <h3 className="section-title">AI Interview Preparation</h3>
+            <p className="muted mt-1">
+              Generate practice questions from a resume and job description, then rehearse answers with educational feedback.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/interview/prepare" className="btn-primary">Generate questions</Link>
+          <Link to="/interview/mock" className="btn-secondary">Start mock interview</Link>
+          <Link to="/learning" className="btn-secondary">Learning roadmap</Link>
+        </div>
+      </section>
+
       {!hasAnalyses ? (
         <EmptyState
           icon={TrendingUp}

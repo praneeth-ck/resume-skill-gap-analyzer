@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from app import models  # noqa: F401 - registers ORM tables
 from app.config import settings
 from app.database import Base, engine
-from app.routers import analyses, auth, jobs, resumes
+from app.routers import ai_analysis, analyses, auth, interview, jobs, learning, resumes
 
 logger = logging.getLogger("resume_analyzer")
 
@@ -19,8 +19,11 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Resume Skill Gap Analyzer",
-    version="1.0.0",
-    description="Compare resume text with job descriptions and understand detected skill gaps.",
+    version="1.1.0",
+    description=(
+        "Compare resume text with job descriptions, understand detected skill gaps, and use "
+        "optional Gemini-powered AI explanations, learning plans and interview practice."
+    ),
 )
 
 app.add_middleware(
@@ -31,7 +34,15 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
-for router in (auth.router, resumes.router, jobs.router, analyses.router):
+for router in (
+    auth.router,
+    resumes.router,
+    jobs.router,
+    analyses.router,
+    ai_analysis.router,
+    learning.router,
+    interview.router,
+):
     app.include_router(router)
 
 

@@ -5,7 +5,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Resume, User
+from app.models import Analysis, Job, Resume, User
 from app.utils.security import decode_access_token
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
@@ -35,3 +35,17 @@ def get_owned_resume(
     if not resume or resume.user_id != user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found")
     return resume
+
+
+def get_owned_job(job_id: str, db: Session, user: User) -> Job:
+    job = db.get(Job, job_id)
+    if not job or job.user_id != user.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
+    return job
+
+
+def get_owned_analysis(analysis_id: str, db: Session, user: User) -> Analysis:
+    analysis = db.get(Analysis, analysis_id)
+    if not analysis or analysis.user_id != user.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
+    return analysis

@@ -1,0 +1,38 @@
+# --- Python --------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local databases and migration scratch files
+*.db
+*.sqlite
+*.sqlite3
+
+# --- Node / Vite ---------------------------------------------------------
+node_modules/
+dist/
+.tsbuild-node/
+*.tsbuildinfo
+build.log
+
+# --- Environment / secrets ----------------------------------------------
+.env
+.env.*
+!.env.example
+
+# --- Private uploaded documents -----------------------------------------
+storage/
+backend/storage/
+
+# --- Editors / OS --------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

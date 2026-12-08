@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.tsbuild-node/
+*.tsbuildinfo
+.env
+.env.local
+Dockerfile
+.dockerignore

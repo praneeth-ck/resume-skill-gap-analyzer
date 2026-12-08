@@ -1,7 +1,0 @@
-Reduce JSON response verbosity:
-In your Gemini prompt, add:
-Return concise JSON.
-Avoid repeating information.
-Keep explanations under 25 words.
-Return only essential evidence.
-Do not include introductory or concluding text.

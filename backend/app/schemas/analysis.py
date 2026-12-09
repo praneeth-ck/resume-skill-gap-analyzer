@@ -90,10 +90,15 @@ class AnalysisListResponse(BaseModel):
     total: int
 
 
+
 class AnalysisComparison(BaseModel):
-    first: AnalysisDetailOut
-    second: AnalysisDetailOut
+    base: AnalysisDetailOut
+    target: AnalysisDetailOut
     deltas: dict[str, float | None]
+    improvements: list[str]
+    regressions: list[str]
+    unchanged: list[str]
+
 
 
 class CategoryCount(BaseModel):

@@ -305,7 +305,13 @@ def delete_analysis(db: Session, user: User, analysis_id: UUID) -> None:
     db.commit()
 
 
-def compare_analyses(db: Session, user: User, first_id: UUID, second_id: UUID) -> AnalysisComparison:
+
+def compare_analyses(
+    db: Session,
+    user: User,
+    first_id: UUID,
+    second_id: UUID,
+) -> AnalysisComparison:
     first = get_analysis(db, user, first_id)
     second = get_analysis(db, user, second_id)
 
@@ -314,19 +320,97 @@ def compare_analyses(db: Session, user: User, first_id: UUID, second_id: UUID) -
             return None
         return round(b - a, 1)
 
+    # Calculate metric differences: target minus baseline.
     deltas = {
-        "overall_estimate": delta(first.overall_estimate, second.overall_estimate),
-        "weighted_coverage": delta(first.weighted_coverage, second.weighted_coverage),
-        "mandatory_coverage": delta(first.mandatory_coverage, second.mandatory_coverage),
-        "preferred_coverage": delta(first.preferred_coverage, second.preferred_coverage),
-        "semantic_similarity_score": delta(
-            first.semantic_similarity_score, second.semantic_similarity_score
+        "overall_estimate": delta(
+            first.overall_estimate, second.overall_estimate
         ),
-        "direct_matches": float(second.direct_matches - first.direct_matches),
-        "related_evidence": float(second.related_evidence - first.related_evidence),
-        "not_detected": float(second.not_detected - first.not_detected),
+        "weighted_coverage": delta(
+            first.weighted_coverage, second.weighted_coverage
+        ),
+        "mandatory_coverage": delta(
+            first.mandatory_coverage, second.mandatory_coverage
+        ),
+        "preferred_coverage": delta(
+            first.preferred_coverage, second.preferred_coverage
+        ),
+        "semantic_similarity_score": delta(
+            first.semantic_similarity_score,
+            second.semantic_similarity_score,
+        ),
+        "direct_matches": float(
+            second.direct_matches - first.direct_matches
+        ),
+        "related_evidence": float(
+            second.related_evidence - first.related_evidence
+        ),
+        "not_detected": float(
+            second.not_detected - first.not_detected
+        ),
+        "needs_review": float(
+            second.needs_review - first.needs_review
+        ),
     }
-    return AnalysisComparison(first=first, second=second, deltas=deltas)
+
+    # Compare classifications using authoritative requirement IDs.
+    # Related evidence is not treated as a direct match.
+    classification_rank = {
+        "not_detected": 0,
+        "needs_review": 1,
+        "related_evidence": 2,
+        "direct_match": 3,
+    }
+
+    base_skills = {
+        skill.requirement_id: skill
+        for skill in first.skills
+        if skill.requirement_id is not None
+    }
+
+    target_skills = {
+        skill.requirement_id: skill
+        for skill in second.skills
+        if skill.requirement_id is not None
+    }
+
+    improvements = []
+    regressions = []
+    unchanged = []
+
+    for requirement_id, base_skill in base_skills.items():
+        target_skill = target_skills.get(requirement_id)
+
+        # Only compare requirements present in both snapshots.
+        if target_skill is None:
+            continue
+
+        old_classification = base_skill.classification
+        new_classification = target_skill.classification
+
+        old_rank = classification_rank[old_classification]
+        new_rank = classification_rank[new_classification]
+
+        description = (
+            f"{base_skill.skill_name}: "
+            f"{old_classification} → {new_classification}"
+        )
+
+        if new_rank > old_rank:
+            improvements.append(description)
+        elif new_rank < old_rank:
+            regressions.append(description)
+        else:
+            unchanged.append(description)
+
+    return AnalysisComparison(
+        base=first,
+        target=second,
+        deltas=deltas,
+        improvements=improvements,
+        regressions=regressions,
+        unchanged=unchanged,
+    )
+
 
 
 def dashboard(db: Session, user: User) -> DashboardOut:

@@ -597,4 +597,3 @@ For multi-worker or multi-instance deployments, replace the in-process rate limi
 
 ## License
 
-This project is provided as a complete reference implementation. Add a license file appropriate for your use before distributing it.
